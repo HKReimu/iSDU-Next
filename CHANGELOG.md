@@ -1,5 +1,15 @@
 # 更新日志
 
+## 4.3.0-miuix.16 更新
+
+- **检查更新与安全提醒弹窗**：支持启动时静默检查及“我的 → 关于 i山大 Next → 检查更新”手动检查（通用设置内可关闭自动检查）；有更新时弹出 Miuix 风格弹窗，展示版本对比、安装包信息、线路延迟与更新描述，提供“立刻更新”“下次再说”“忽略此版本”（仅跳过后续自动弹窗，手动检查仍会提示）。若更新描述包含“重大安全更新”，则以红字警告并高亮关键词，且不允许忽略此版本、绕过既往忽略记录。
+- **双线路后台测速优选与跨线路版本映射**：同时接入 `git.0nline.tech`（Gitea Release API 与页面回退）与 `GitHub`（`releases/tag/latest` API 与 HTML/`expanded_assets` 回退），后台并发 `HEAD` 测速并优先选择低延迟可达线路，失败自动回退；若首选线路缺少当前平台安装包且另一线路版本不低于已获取版本，则自动选用匹配安装包。内置版本轨道映射（如 `4.3.0-miuix.15` ↔ `v1.15.0`、`4.3.0-miuix.15fixed` ↔ `v1.15.0-fixed`、`4.3.0-miuix.16` ↔ `v1.16.0`），确保双线路版本判断与忽略记录一致。
+- **修复一段时间后提示 `CASTGC` 登录过期**：
+  - 对照原版 i山大 4.3.0 `UserAPI.refreshToken` 修复 `/auth/refresh/system` 响应解析，补充对 JSON 数组令牌格式（`[accessToken, refreshToken]` 及含中间时间戳的三元数组）的解析，解决此前刷新接口返回数组时被误判为“数据格式异常”而中断续期的问题。
+  - 补全原版 `Http.request` / `UserAPI` 使用的认证失效状态码（`80018`、`80020`、`80202`、`80204`、`100000`、`100002`），并纳入 `CASTGC` 复核恢复流程。
+  - 新增 `CasTgcStore`：Android 端使用 `AndroidKeyStore`（AES-256-GCM）在独立私有偏好文件 `isdu_cas_store` 中加密持久化 `CASTGC`（不再仅依赖进程回收或重启后可能丢失会话 Cookie 的 WebView `CookieManager`，同时继续清除 `isdu_session` 中的历史明文副本）；Windows 端同步保存至 `isdu_cas_store`；退出登录与不可恢复过期时立即清除。
+  - 令牌登录、轮换与清理改为同步 `commit()` 落盘，防止进程被杀丢失最新 `refresh_token`；`readCasTgc` 同时兼容 `/cas/login` 与 `/cas/` 路径；`CASTGC` 恢复支持按“WebView 实时 Cookie → 加密持久化副本”去重尝试，区分账号不匹配与凭据失效并自动清理被服务端拒绝的失效副本。
+
 ## 4.3.0-miuix.15fixed 更新
 
 - 移除小米 HyperOS 专用小组件清单标识（`miuiWidgetVersion`、`miuiWidget` 与 `miui.appwidget.action.APPWIDGET_UPDATE`），将“今日课程”“校园天气”两款小组件移回系统默认小部件列表；保留预览图、简短名称、双向自由缩放（`110×50dp` 至 `520×520dp`）以及“我的 → 通用设置 → 桌面与快捷方式”一键固定入口。
