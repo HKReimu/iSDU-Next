@@ -1,5 +1,21 @@
 # 更新日志
 
+## 4.3.0-miuix.19 更新
+
+- **人工智能学院升级为开放 API 密钥接入**：
+  - 依据 `https://sdu-ai.media/open-keys.html` 文档重构接入流程，不再将个人密钥写入源码；未配置密钥时展示接入邀请页，并提供醒目的 **「没有密钥？点击前往创建」** 入口（点击跳转至 `open-keys.html`），同时保留旧版学院网页登录入口以支持晚点名长按签到等场景。
+  - 新增 `AiOpenKeyStore`：Android 端使用 `AndroidKeyStore`（AES-256-GCM）加密存储个人开放 API 密钥并绑定当前学号（`casId`），防止切换账号互相读取；Windows 端同步保存至独立私有偏好文件 `isdu_ai_open_key_store`。
+  - 新增 `AiOpenApiClient`：仅允许直连 `https://sdu-ai.media/api/open/v1/`（禁重定向），本地校验 `sduai-` + 64 位小写字母/数字格式，禁止自动重试 `401`/`429`/写入请求，写入请求自动携带唯一 `Idempotency-Key` 并提示处理 `409` 冲突，自动将 ISO UTC 时间转为北京时间。
+  - 在页面顶部展示 **`密钥有效` / `验证中…` / `密钥无效` / `已限流` / `待重试`** 徽章、掩码密钥与已探测系统/接口数量；仅按 `GET /api/open/v1/systems` 实际返回结果动态展示并支持应用内调用已授权系统（晚点名、请销假、志愿服务、信息查询、活动记录、会议室预约、比赛管理、活动审批、报销、综合测评、二手交易，以及 `homework`/`ticketing` 等未来新增系统的 OpenAPI 接口清单）。
+- **新增开放 API 密钥到期定时检查**：
+  - Android 端新增 `AiOpenKeyExpiryScheduler` / `AiOpenKeyExpiryReceiver`（基于 `AlarmManager.setAndAllowWhileIdle(ELAPSED_REALTIME)`，无需精确闹钟权限，开机/升级/启动时自动恢复，关闭开关、清除密钥或退出登录时自动取消）；Windows 桌面端使用守护定时线程在运行期间执行定时检查。
+  - 在“人工智能学院 → 管理密钥 → 到期定时检查”支持开关定时检查及设置频率（`1 / 6 / 12 / 24` 小时，默认 `6` 小时），并在管理页与状态卡片显示上次检查时间与结果。
+  - 定时调用 `GET /api/open/v1/systems`：仅在 `401`（过期/失效/禁用）时通过 `ai_open_key_alerts` 渠道发送一次提醒（基于密钥 SHA-256 摘要去重防骚扰，更换新密钥或恢复有效后自动重置）；遇到 `429` 自动遵循 `retryAfter` 退避，网络错误仅记录而不误报过期。
+- **对照原版 i山大 4.3.0 逆向结果优化 `CASTGC` 恢复与无损重新认证（版本号不变）**：
+  - 核对原版 `libapp.so` 确认：原版 `UserAPI.login2` 通过 `FlutterSecureStorage` 持久保存明文密码，在 `Http._performLogin()` 调用 `/login/castgc` 失败后静默重登 `pass.sdu.edu.cn` 换取新 `TGT`；本客户端出于安全与隐私边界**不保存明文密码**，改为更贴合原版协议的恢复顺序与无损重新认证。
+  - `IsduApi` 对明确提示 `castgc` 过期/失效/验证失败的响应优先直接尝试 `CASTGC` 续签（不再先无效轮换 `refresh_token`），并对 `/auth/login/castgc` 瞬时网络异常补齐与原版一致的 2 次尝试（认证拒绝码如 `50001` 不重试）；若服务端已彻底过期 `TGT`，不再引导退出登录清空缓存，而是标记 `casNeedsReauth` 并提示就地「重新认证」。
+  - 新增应用内「重新认证」入口：`ErrorPane` 遇到统一认证过期错误时直接提供「重新认证」按钮，“我的”页在 `casNeedsReauth` 时展示提醒卡片；点击后以清 Cookie 模式弹出官方 CAS WebView 验证，同账号重验通过后保留本地课表、提醒、设置与开放 API 密钥检查计划，并自动刷新当前教学评价列表（Android 与 Windows 同步支持）。
+
 ## 4.3.0-miuix.18 更新
 
 - **修复教学评价等接口仍提示“castgc登入过期，请尝试刷新。”**：
