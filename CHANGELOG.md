@@ -1,5 +1,17 @@
 # 更新日志
 
+## 4.3.0-miuix.20 更新
+
+- **修复 GitHub 更新线路探测与下载一直无效**：
+  - 根因：`AppUpdater` 此前将 GitHub 更新地址写死为字面量标签 `latest`（`releases/tag/latest`、`releases/tags/latest`、`releases/expanded_assets/latest`），而实际仓库发布使用版本化标签（如 `4.3.0-miuix.19`），导致探测与下载接口返回 `HTTP 404` 并使 GitHub 线路长期显示不可达或缺少安装包。
+  - 修复：将 GitHub 更新与探测地址修正为 `https://github.com/HKReimu/iSDU-Next/releases/latest` 与 `https://api.github.com/repos/HKReimu/iSDU-Next/releases/latest`；在 HTML 回退链路中通过 `fetchTextWithUrl` 追踪真实跳转后的版本标签页并校验目标域名，再经 `extractExpandedAssetsUrl` 优先解析页面 `<include-fragment>` 或由 `/releases/tag/<tag>` 自动推导 `expanded_assets/<tag>` 获取 `app-release.apk`（同时适当放宽测速超时至 `4s/4s/6s`）。
+- **文章渲染切换为 Jsoup + Coil 2 原生组件并修复附件挤压与空白占位**：
+  - 引入 `org.jsoup:jsoup:1.18.3`，新增共享 `ArticleHtmlParser` 与 `ArticleBody` 原生 Compose 渲染器（Android 与 Windows 同步替换 `NewsHtmlView` 的 `WebView`），自动剔除 `<script>`/`<style>` 及 Word/CMS 内联白底、固定宽度等污染样式，折叠开头/段落间的空 `<p>&nbsp;</p>` 与多余 `<br>`，解包单列布局表格，完整保留标题、粗体/斜体/下划线/删除线/代码、引用、列表、多列可横向滚动表格与安全外链，并支持原生文本选择与主题配色实时同步。
+  - 新增平台 `ArticleRemoteImage`（Android 端使用 Coil 2.7.0 携带 `Referer` 与 `crossfade` 加载，Windows 端复用 OkHttp + Skia 缓存）：按真实宽高比展示并在未加载/加载失败时自动折叠为零高度，修复“通知公告”底部弹层固定 `200dp` 空白占位问题；`ActivityCard` 图片同步支持失败自动折叠；资讯详情页附件由横向挤压 `Row` 改为纵向全宽卡片列表。
+- **修复圆盘取色器“明度”滑块在 Monet 模式下无效**：
+  - 根因：Miuix `ThemeController` 内部的 `MonetMapping.monetColors()` 对 `TonalPalette` 仅提取固定色阶（如 `primary` 恒取 T42/T78），完全忽略种子色的明度/亮度。
+  - 修复：新增 `applyCustomBrightness()`，在“自定义 + Monet”模式下基于 `ThemePaletteStyle.Fidelity` 调色板将所选 HSV 明度直接映射至 `primary`、`primaryVariant`、`primaryContainer`、`secondaryContainer`、`tertiaryContainer` 及微调背景色（深色模式保证可见下限，浅色模式避免极白不可见，并通过 WCAG 对比度自动切换前景色）；`ColorWheelPicker` 补充滑块防抖自动提交与高对比滑块圆点，Android 与 Windows 同步生效。
+
 ## 4.3.0-miuix.19 更新
 
 - **人工智能学院升级为开放 API 密钥接入**：
