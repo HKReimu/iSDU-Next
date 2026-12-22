@@ -1,5 +1,18 @@
 # 更新日志
 
+## 4.3.0-miuix.22.0
+- Android 与 Windows 在“我的”个性化分组新增“布局调整”入口，随列表滚动。隐藏“我的”后，入口吸附在主页面底部。支持导出默认 ZIP 和 Markdown 接口说明、导入自定义布局及恢复默认布局。可按页面调整控件、替换图标、设置背景，添加支持条件显示、悬浮、拖动和接口调用的控件。
+
+- Android 版本号升至 `20086`。
+- **主题与外观重做为 Manifest `<activity-alias>` 动态主图标切换，并保留图片/取色盘快捷图标页签**：
+  - 按 Android 标准 `<activity-alias>` 方案在 `AndroidManifest.xml` 预置 17 个桌面入口别名（`DefaultIconAlias` 默认渐变启用，另有 8 款纯色自适应图标与 8 款透明背景矢量图标），将 `MAIN`/`LAUNCHER` 移至别名并保留 `MainActivity` 显式启动与任务栏图标。
+  - 切换主图标在 Android 13+（API 33+）使用原子批量接口 `PackageManager.setComponentEnabledSettings`，在 API 28–32 回退为 `setComponentEnabledSetting(..., DONT_KILL_APP)` **先启用目标别名、再禁用其余别名**（避免重复/丢失图标），基于 `cn.sduonline.isdu.<Alias>` 兼容 `.debug` 包名后缀；在 `IsduApplication` 与 `MY_PACKAGE_REPLACED` 广播中按本地配置校准被系统重置的别名，并同步重绑长按桌面快捷方式（`ShortcutInfoCompat.Builder.setActivity`）。
+  - 独立编辑页新增「主图标切换」（无快捷角标，含默认渐变、纯色 4×2、透明 4×2 预览与当前系统状态检测）与「图片 / 取色盘」（保留任意 HSV 取色盘、明度滑块、`#RRGGBB` 输入与本地图片正方形裁切；纯色快捷图标使用 `createWithAdaptiveBitmap` 适配 `72/108` 安全区防裁切白边，透明快捷图标使用 `createWithBitmap` 保留透明通道）双页签。
+- **修复桌面快捷图标与小组件固定请求在部分 ROM 上无响应**：
+  - 在 `AndroidManifest.xml` 补齐 `com.android.launcher.permission.INSTALL_SHORTCUT` 声明，修复小米澎湃 OS / MIUI 等系统权限链路缺失导致的静默拦截。
+  - 快捷图标 IPC 位图由 `512×512`（`1 MB`，易触发 Binder 传输上限）调整为 `256×256`（`256 KB`），改为在主线程以调用页 `Activity` 上下文、`Intent.ACTION_VIEW` 与唯一 Shortcut ID 发起 `requestPinShortcut`（避免重复点击被旧 ID 吞掉）。
+  - 课表与天气小组件在 `EXTRA_APPWIDGET_PREVIEW` 固定失败时自动回退为无预览固定请求；并在「通用设置 → 桌面与快捷方式」与「图片 / 取色盘」页签新增「开启桌面快捷方式权限」快捷入口（直达小米安全中心权限页，其余机型回退至系统应用详情页）。
+
 ## 4.3.0-miuix.21.1
 
 - Android 版本号升至 `20085`。
